@@ -1,9 +1,8 @@
-version: '3.8'
-
 services:
   discourse:
-    image: discourse/discourse_dev:release
+    image: docker.io/discourse/discourse_dev:20260812-0036
     container_name: discourse_dev
+    user: discourse
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -12,19 +11,30 @@ services:
     environment:
       - RAILS_ENV=development
       - DISCOURSE_HOSTNAME=localhost
+      - UNICORN_BIND_ALL=true
+      - PGUSER=discourse
+      - APP_SERVER_SPAWN_TIMEOUT=180
+      - PITCHFORK_FORK_TIMEOUT=60
+      - UNICORN_WORKERS=1
     volumes:
       - .:/workspace/discourse
       - discourse_node_modules:/workspace/discourse/node_modules
       - discourse_pg_data:/shared/postgres_data
       - discourse_redis_data:/shared/redis
     working_dir: /workspace/discourse
-    # Khởi động các dịch vụ nền (Postgres, Redis) bên trong container rồi chạy dev server
+    # Khởi động các dịch vụ nền (Postgres, Redis) rồi chạy migrate và dev server
     command: >
       bash -c "
-        sudo /sbin/boot &&
-        sleep 5 &&
-        bundle exec rake db:migrate 2>/dev/null || true &&
-        bin/dev
+        sudo chown -R postgres /shared/postgres_data &&
+        sudo chown -R redis /shared/redis &&
+        sudo chown -R discourse:discourse /workspace/discourse/node_modules &&
+        git config --global --add safe.directory /workspace/discourse &&
+        sudo nohup /sbin/boot >/tmp/boot.log 2>&1 &
+        until pg_isready -q && redis-cli ping >/dev/null 2>&1; do sleep 1; done &&
+        (bundle check || bundle install) &&
+        pnpm install &&
+        SKIP_MULTISITE=1 SKIP_TEST_DATABASE=1 bin/rake db:create db:migrate &&
+        exec bin/dev
       "
 
 volumes:

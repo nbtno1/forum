@@ -19,7 +19,7 @@
     upload.extension = File.extname(path)[1..10]
     # Fake an SHA1. We need to have something, so that other parts of the application
     # keep working. But we can't use the real SHA1, in case the seeded file has already
-    # been uploaded. Use an underscore to make clash impossible.
-    upload.sha1 = "_#{Upload.generate_digest(path)}"[0..Upload::SHA1_LENGTH - 1]
+    # been uploaded or multiple fixture logos share the same image file.
+    upload.sha1 = "_#{id.abs}#{Upload.generate_digest(path)}"[0..Upload::SHA1_LENGTH - 1]
   end
 end

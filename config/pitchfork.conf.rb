@@ -44,6 +44,11 @@ end
 # from giving up too early.
 spawn_timeout(Integer(ENV["APP_SERVER_SPAWN_TIMEOUT"], exception: false) || 60)
 
+if (fork_timeout = Integer(ENV["PITCHFORK_FORK_TIMEOUT"], exception: false))
+  Pitchfork::HttpServer.send(:remove_const, :FORK_TIMEOUT)
+  Pitchfork::HttpServer.const_set(:FORK_TIMEOUT, fork_timeout)
+end
+
 check_client_connection false
 
 if ENV["RAILS_ENV"] != "production"
