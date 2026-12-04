@@ -64,7 +64,7 @@ Dưới đây là các từ khóa tiếng Anh thường gặp và bản dịch t
 Bạn có 2 cách cực kỳ nhanh chóng để thay đổi cách dịch theo ý muốn:
 
 ### Cách 1: Tùy biến trực tiếp trên Web Admin (Khuyên Dùng - Có hiệu lực ngay ⚡)
-1. Mở trình duyệt vào **`http://localhost:3000/`** và đăng nhập bằng tài khoản Admin (`admin` / `DiscourseAdmin123!`).
+1. Mở trình duyệt vào trang diễn đàn và đăng nhập bằng tài khoản **Quản trị viên (Admin)** của bạn.
 2. Vào biểu tượng menu bánh răng ⚙️ ➔ chọn **Quản trị (Admin)**.
 3. Chọn tab **Tùy chỉnh (Customize)** ➔ chọn mục **Văn bản (Text)** (hoặc truy cập thẳng `http://localhost:3000/admin/customize/site_texts`).
 4. Gõ từ tiếng Anh cần tìm vào ô tìm kiếm (ví dụ: `Bookmark` hoặc `New Topic`).
