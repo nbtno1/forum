@@ -281,6 +281,72 @@ describe OmniAuth::Strategies::OpenIDConnect do
           expect(strategy.extra[:raw_info]["email"]).to eq("userinfoemail@example.com")
           expect(strategy.extra[:id_token_info]["email"]).to eq("tokenemail@example.com")
         end
+
+        it "falls back to id_token upn and unique_name when userinfo only returns sub" do
+          adfs_payload = {
+            iss: "https://id.example.com/",
+            sub: "someuserid",
+            aud: "appid",
+            iat: Time.now.to_i - 30,
+            exp: Time.now.to_i + 120,
+            nonce: strategy.session["omniauth.nonce"],
+            upn: "trungnb2@sav.gov.vn",
+            unique_name: "SAV\\trungnb2",
+          }
+          adfs_token = ::JWT.encode(adfs_payload, nil, "none")
+
+          stub_request(:post, "https://id.example.com/token").to_return(
+            status: 200,
+            body: { access_token: "AnAccessToken", expires_in: 3600, id_token: adfs_token }.to_json,
+            headers: {
+              "Content-Type" => "application/json",
+            },
+          )
+          stub_request(:get, "https://id.example.com/userinfo").to_return(
+            status: 200,
+            body: { sub: "someuserid" }.to_json,
+            headers: {
+              "Content-Type" => "application/json",
+            },
+          )
+
+          expect(strategy.callback_phase[0]).to eq(200)
+          expect(strategy.info[:email]).to eq("trungnb2@sav.gov.vn")
+          expect(strategy.info[:nickname]).to eq("trungnb2")
+          expect(strategy.info[:name]).to eq("trungnb2")
+        end
+
+        it "tolerates minor clock skew on nbf and exp claims" do
+          skewed_payload = {
+            iss: "https://id.example.com/",
+            sub: "someuserid",
+            aud: "appid",
+            iat: Time.now.to_i + 5,
+            nbf: Time.now.to_i + 5,
+            exp: Time.now.to_i + 120,
+            nonce: strategy.session["omniauth.nonce"],
+            upn: "trungnb2@sav.gov.vn",
+            unique_name: "SAV\\trungnb2",
+          }
+          skewed_token = ::JWT.encode(skewed_payload, nil, "none")
+
+          stub_request(:post, "https://id.example.com/token").to_return(
+            status: 200,
+            body: { access_token: "AnAccessToken", expires_in: 3600, id_token: skewed_token }.to_json,
+            headers: {
+              "Content-Type" => "application/json",
+            },
+          )
+          stub_request(:get, "https://id.example.com/userinfo").to_return(
+            status: 200,
+            body: { sub: "someuserid" }.to_json,
+            headers: {
+              "Content-Type" => "application/json",
+            },
+          )
+
+          expect(strategy.callback_phase[0]).to eq(200)
+        end
       end
     end
   end

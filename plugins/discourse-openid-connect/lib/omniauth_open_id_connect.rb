@@ -168,8 +168,12 @@ module OmniAuth
             verbose_log("Loaded JWT\n\n#{decoded.to_yaml}")
             ::JWT::Claims.verify_payload!(
               decoded,
-              :exp,
-              :nbf,
+              exp: {
+                leeway: 60,
+              },
+              nbf: {
+                leeway: 60,
+              },
               iss: options[:client_options][:site],
               aud: options.client_id,
             )
@@ -206,13 +210,18 @@ module OmniAuth
       uid { id_token_info["sub"] }
 
       info do
-        data_source = options.use_userinfo ? userinfo_response : id_token_info
+        data_source =
+          options.use_userinfo ? id_token_info.merge(userinfo_response.compact) : id_token_info
+        nickname =
+          data_source["preferred_username"].presence ||
+            data_source["unique_name"].to_s.split("\\").last.presence
+        email = data_source["email"].presence || data_source["upn"].presence
         prune!(
-          name: data_source["name"],
-          email: data_source["email"],
+          name: data_source["name"].presence || nickname,
+          email: email,
           first_name: data_source["given_name"],
           last_name: data_source["family_name"],
-          nickname: data_source["preferred_username"],
+          nickname: nickname,
           image: data_source["picture"],
         )
       end
